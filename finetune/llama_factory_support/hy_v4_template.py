@@ -25,7 +25,10 @@ class HYV4VLPlugin(BasePlugin):
     """Multimodal plugin for HYV4-VL models in LLaMA Factory.
 
     Replaces <image> in messages with N copies of the real image placeholder
-    token, where N = image_grid_thw.prod() / merge_length.
+    token, where N = image_grid_thw.prod() / merge_length, wrapped in the image
+    start/end tokens (the layout chat_template.jinja produces:
+    <hy_image start><hy_image pad>...<hy_image end>). Videos are wrapped the
+    same way in the video start/end tokens.
     """
 
     def _get_mm_inputs(self, images, videos, audios, processor):
@@ -112,6 +115,7 @@ class HYV4VLPlugin(BasePlugin):
                     replacement = self.image_token * image_seqlen
                 else:
                     replacement = self.image_token
+                replacement = self.IMAGE_START + replacement + self.IMAGE_END
                 content = content.replace(IMAGE_PLACEHOLDER, replacement, 1)
                 num_image_tokens += 1
             if self.video_token is not None:
@@ -123,6 +127,7 @@ class HYV4VLPlugin(BasePlugin):
                         replacement = self.video_token * video_seqlen
                     else:
                         replacement = self.video_token
+                    replacement = self.VIDEO_START + replacement + self.VIDEO_END
                     content = content.replace(VIDEO_PLACEHOLDER, replacement, 1)
                     num_video_tokens += 1
             message["content"] = content

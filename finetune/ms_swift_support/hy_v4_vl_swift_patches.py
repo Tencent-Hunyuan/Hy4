@@ -83,21 +83,26 @@ class HYV4VLTemplate(Template):
     # HY4-VL image/video token IDs (from config.json)
     image_token_id = 120120
     video_token_id = 120124
+    # chat_template.jinja wraps every image/video pad block in these tokens.
+    image_start_token = '<\uff5chy_image\u2581start:opensource\uff5c>'
+    image_end_token = '<\uff5chy_image\u2581end:opensource\uff5c>'
+    video_start_token = '<\uff5chy_video\u2581start:opensource\uff5c>'
+    video_end_token = '<\uff5chy_video\u2581end:opensource\uff5c>'
     use_model = True
 
     def replace_tag(self, media_type: Literal['image', 'video', 'audio'], index: int,
                     inputs: StdTemplateInputs) -> List[Context]:
         """Replace <image>/<video> placeholder with the actual image/video token string.
 
-        For HY4-VL, the image placeholder token is the raw image_token repeated once.
-        The actual expansion to N tokens happens in _encode() after we know the grid size.
+        Same layout as chat_template.jinja: <start><pad...><end>. The -100/-200
+        markers are expanded to the per-image/video pad tokens in _encode() once
+        the grid size is known.
         """
         assert media_type in {'image', 'video'}
         if media_type == 'image':
-            # Return a single image_token_id placeholder; _encode() will expand it
-            return [[-100]]
+            return [self.image_start_token, [-100], self.image_end_token]
         else:
-            return [[-200]]
+            return [self.video_start_token, [-200], self.video_end_token]
 
     def _encode(self, inputs: StdTemplateInputs) -> Dict[str, Any]:
         """Encode text + images into model inputs.
