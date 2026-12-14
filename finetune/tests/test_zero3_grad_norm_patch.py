@@ -10,7 +10,6 @@ Run with:  python -m pytest finetune/tests
 
 import importlib
 import os
-import sys
 
 import pytest
 
